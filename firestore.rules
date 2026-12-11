@@ -1,0 +1,416 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidCurrency(val) {
+      return val in ['USD', 'EUR', 'GBP', 'PKR', 'INR', 'CAD', 'AUD', 'JPY', 'CHF'];
+    }
+
+    function isValidHexColor(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() <= 10 && val.matches('^(\\d{4}-\\d{2}-\\d{2})?$');
+    }
+
+    function isValidTemplate(val) {
+      return val in ['classic', 'modern', 'minimal'];
+    }
+
+    function isValidHeadingFont(val) {
+      return val in ['display', 'sans', 'serif'];
+    }
+
+    function isValidDocType(val) {
+      return val in ['invoice', 'receipt', 'quote', 'payslip'];
+    }
+
+    function isValidSubType(val) {
+      return val in ['standard', 'recurring', 'quote'];
+    }
+
+    function isValidFrequency(val) {
+      return val in ['none', 'weekly', 'monthly', 'quarterly', 'annually'];
+    }
+
+    function isValidStatus(val) {
+      return val in ['draft', 'sent', 'paid', 'overdue', 'archived'];
+    }
+
+    function isValidDiscountType(val) {
+      return val in ['flat', 'percent'];
+    }
+
+    // --- Validation Blueprints (Synchronized verbatim with firebase-blueprint.json) ---
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.displayName, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'email', 'address', 'phone', 'website', 'taxId',
+          'defaultCurrency', 'defaultAccent', 'defaultTemplate', 'defaultNotes', 'logoSvg',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'email', 'address', 'phone', 'website', 'taxId',
+          'defaultCurrency', 'defaultAccent', 'defaultTemplate', 'defaultNotes', 'logoSvg',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.businessName, 160)
+        && isBoundedString(data.email, 160)
+        && isBoundedString(data.address, 500)
+        && isBoundedString(data.phone, 60)
+        && isBoundedString(data.website, 200)
+        && isBoundedString(data.taxId, 80)
+        && isValidCurrency(data.defaultCurrency)
+        && isValidHexColor(data.defaultAccent)
+        && isValidTemplate(data.defaultTemplate)
+        && isBoundedString(data.defaultNotes, 2000)
+        && isBoundedString(data.logoSvg, 65000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBillingDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'docType', 'subType', 'recurringFrequency', 'status', 'template',
+          'headingFont', 'accentColor', 'invoiceNo', 'currency', 'issueDate', 'dueDate',
+          'businessName', 'businessEmail', 'businessAddress', 'businessPhone',
+          'businessWebsite', 'businessTaxId', 'clientName', 'clientEmail', 'clientAddress',
+          'paymentMethod', 'taxRate', 'discountValue', 'discountType', 'shippingAmount',
+          'showTax', 'showDueDate', 'showShipping', 'showStamp', 'notes',
+          'labelTitle', 'labelBillTo', 'labelNotes', 'labelTotal',
+          'subtotal', 'taxAmount', 'total', 'logoData', 'itemCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'docType', 'subType', 'recurringFrequency', 'status', 'template',
+          'headingFont', 'accentColor', 'invoiceNo', 'currency', 'issueDate', 'dueDate',
+          'businessName', 'businessEmail', 'businessAddress', 'businessPhone',
+          'businessWebsite', 'businessTaxId', 'clientName', 'clientEmail', 'clientAddress',
+          'paymentMethod', 'taxRate', 'discountValue', 'discountType', 'shippingAmount',
+          'showTax', 'showDueDate', 'showShipping', 'showStamp', 'notes',
+          'labelTitle', 'labelBillTo', 'labelNotes', 'labelTotal',
+          'subtotal', 'taxAmount', 'total', 'logoData', 'itemCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidDocType(data.docType)
+        && isValidSubType(data.subType)
+        && isValidFrequency(data.recurringFrequency)
+        && isValidStatus(data.status)
+        && isValidTemplate(data.template)
+        && isValidHeadingFont(data.headingFont)
+        && isValidHexColor(data.accentColor)
+        && isBoundedString(data.invoiceNo, 60)
+        && isValidCurrency(data.currency)
+        && isValidDateString(data.issueDate)
+        && isValidDateString(data.dueDate)
+        && isBoundedString(data.businessName, 160)
+        && isBoundedString(data.businessEmail, 160)
+        && isBoundedString(data.businessAddress, 500)
+        && isBoundedString(data.businessPhone, 60)
+        && isBoundedString(data.businessWebsite, 200)
+        && isBoundedString(data.businessTaxId, 80)
+        && isBoundedString(data.clientName, 160)
+        && isBoundedString(data.clientEmail, 160)
+        && isBoundedString(data.clientAddress, 500)
+        && isBoundedString(data.paymentMethod, 80)
+        && (data.taxRate is int || data.taxRate is float) && data.taxRate >= 0 && data.taxRate <= 100
+        && (data.discountValue is int || data.discountValue is float) && data.discountValue >= 0 && data.discountValue <= 100000000
+        && isValidDiscountType(data.discountType)
+        && (data.shippingAmount is int || data.shippingAmount is float) && data.shippingAmount >= 0 && data.shippingAmount <= 100000000
+        && data.showTax is bool
+        && data.showDueDate is bool
+        && data.showShipping is bool
+        && data.showStamp is bool
+        && isBoundedString(data.notes, 2000)
+        && isBoundedString(data.labelTitle, 80)
+        && isBoundedString(data.labelBillTo, 80)
+        && isBoundedString(data.labelNotes, 80)
+        && isBoundedString(data.labelTotal, 80)
+        && (data.subtotal is int || data.subtotal is float) && data.subtotal >= 0 && data.subtotal <= 10000000000
+        && (data.taxAmount is int || data.taxAmount is float) && data.taxAmount >= 0 && data.taxAmount <= 10000000000
+        && (data.total is int || data.total is float) && data.total >= 0 && data.total <= 10000000000
+        && isBoundedString(data.logoData, 65000)
+        && (data.itemCount is int || data.itemCount is float) && data.itemCount >= 0 && data.itemCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLineItem(data, docId) {
+      return data.keys().hasAll([
+          'ownerId', 'documentId', 'description', 'quantity', 'rate', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'documentId', 'description', 'quantity', 'rate', 'sortOrder',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.documentId)
+        && data.documentId == docId
+        && isBoundedString(data.description, 300)
+        && (data.quantity is int || data.quantity is float) && data.quantity >= 0 && data.quantity <= 1000000
+        && (data.rate is int || data.rate is float) && data.rate >= 0 && data.rate <= 100000000
+        && (data.sortOrder is int || data.sortOrder is float) && data.sortOrder >= 0 && data.sortOrder <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSvgAsset(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'prompt', 'svgMarkup', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'prompt', 'svgMarkup', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.name, 120)
+        && isBoundedString(data.prompt, 1000)
+        && isBoundedString(data.svgMarkup, 65000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserAccount(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && existing().ownerId == request.auth.uid;
+
+      // Isolated private sender PII defaults (single document: profile)
+      match /private/{profileId} {
+        allow get: if isValidId(userId)
+          && profileId == 'profile'
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && profileId == 'profile'
+          && isOwner(userId)
+          && isValidBusinessProfile(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && profileId == 'profile'
+          && isOwner(userId)
+          && isValidBusinessProfile(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'businessName', 'email', 'address', 'phone', 'website', 'taxId',
+            'defaultCurrency', 'defaultAccent', 'defaultTemplate', 'defaultNotes',
+            'logoSvg', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && profileId == 'profile'
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Saved billing documents (invoices, receipts, quotations, pay slips)
+      match /documents/{docId} {
+        allow get: if isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidBillingDocument(incoming())
+          && incoming().status != 'archived'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && isValidBillingDocument(incoming())
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'archived'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Status & stamp update (including archiving as terminal state)
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'showStamp', 'updatedAt'])
+            ||
+            // Action 2: Full document edit
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'docType', 'subType', 'recurringFrequency', 'status', 'template',
+              'headingFont', 'accentColor', 'invoiceNo', 'currency', 'issueDate', 'dueDate',
+              'businessName', 'businessEmail', 'businessAddress', 'businessPhone',
+              'businessWebsite', 'businessTaxId', 'clientName', 'clientEmail', 'clientAddress',
+              'paymentMethod', 'taxRate', 'discountValue', 'discountType', 'shippingAmount',
+              'showTax', 'showDueDate', 'showShipping', 'showStamp', 'notes',
+              'labelTitle', 'labelBillTo', 'labelNotes', 'labelTotal',
+              'subtotal', 'taxAmount', 'total', 'logoData', 'itemCount', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(docId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        // Scalable line items subcollection (Master Gate checks parent BillingDocument)
+        match /items/{itemId} {
+          allow get: if isValidId(userId)
+            && isValidId(docId)
+            && isValidId(itemId)
+            && isOwner(userId)
+            && existing().ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.ownerId == request.auth.uid;
+          allow list: if isValidId(userId)
+            && isValidId(docId)
+            && isOwner(userId)
+            && existing().ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.ownerId == request.auth.uid;
+          allow create: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(docId)
+            && isValidId(itemId)
+            && isOwner(userId)
+            && isValidLineItem(incoming(), docId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId))
+            && getAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.ownerId == request.auth.uid
+            && getAfter(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.status != 'archived';
+          allow update: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(docId)
+            && isValidId(itemId)
+            && isOwner(userId)
+            && isValidLineItem(incoming(), docId)
+            && existing().ownerId == request.auth.uid
+            && incoming().ownerId == existing().ownerId
+            && incoming().documentId == existing().documentId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'quantity', 'rate', 'sortOrder', 'updatedAt'])
+            && get(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.status != 'archived';
+          allow delete: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidId(docId)
+            && isValidId(itemId)
+            && isOwner(userId)
+            && existing().ownerId == request.auth.uid
+            && (
+              !exists(/databases/$(database)/documents/users/$(userId)/documents/$(docId))
+              || get(/databases/$(database)/documents/users/$(userId)/documents/$(docId)).data.ownerId == request.auth.uid
+            );
+        }
+      }
+
+      // Saved editable layered SVG brandmarks
+      match /svgAssets/{assetId} {
+        allow get: if isValidId(userId)
+          && isValidId(assetId)
+          && isOwner(userId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isOwner(userId)
+          && isValidSvgAsset(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isOwner(userId)
+          && isValidSvgAsset(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'prompt', 'svgMarkup', 'updatedAt']);
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(assetId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

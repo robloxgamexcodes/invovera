@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Minimal root owner document linking a signed-in user to their private subcollections.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name shown in the sidebar."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account document was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Private sender business defaults containing PII isolated strictly under users/{userId}/private/profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "maxLength": 500 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "website": { "type": "string", "maxLength": 200 },
+        "taxId": { "type": "string", "maxLength": 80 },
+        "defaultCurrency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "PKR", "INR", "CAD", "AUD", "JPY", "CHF"],
+          "maxLength": 3
+        },
+        "defaultAccent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "defaultTemplate": {
+          "type": "string",
+          "enum": ["classic", "modern", "minimal"],
+          "maxLength": 16
+        },
+        "defaultNotes": { "type": "string", "maxLength": 2000 },
+        "logoSvg": { "type": "string", "maxLength": 65000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "email",
+        "address",
+        "phone",
+        "website",
+        "taxId",
+        "defaultCurrency",
+        "defaultAccent",
+        "defaultTemplate",
+        "defaultNotes",
+        "logoSvg",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BillingDocument": {
+      "title": "BillingDocument",
+      "description": "Saved invoice, receipt, quotation, or pay slip owned exclusively by a single authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "docType": {
+          "type": "string",
+          "enum": ["invoice", "receipt", "quote", "payslip"],
+          "maxLength": 16
+        },
+        "subType": {
+          "type": "string",
+          "enum": ["standard", "recurring", "quote"],
+          "maxLength": 16
+        },
+        "recurringFrequency": {
+          "type": "string",
+          "enum": ["none", "weekly", "monthly", "quarterly", "annually"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "sent", "paid", "overdue", "archived"],
+          "maxLength": 16
+        },
+        "template": {
+          "type": "string",
+          "enum": ["classic", "modern", "minimal"],
+          "maxLength": 16
+        },
+        "headingFont": {
+          "type": "string",
+          "enum": ["display", "sans", "serif"],
+          "maxLength": 16
+        },
+        "accentColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "maxLength": 7
+        },
+        "invoiceNo": { "type": "string", "maxLength": 60 },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "PKR", "INR", "CAD", "AUD", "JPY", "CHF"],
+          "maxLength": 3
+        },
+        "issueDate": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "maxLength": 10
+        },
+        "dueDate": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "maxLength": 10
+        },
+        "businessName": { "type": "string", "maxLength": 160 },
+        "businessEmail": { "type": "string", "maxLength": 160 },
+        "businessAddress": { "type": "string", "maxLength": 500 },
+        "businessPhone": { "type": "string", "maxLength": 60 },
+        "businessWebsite": { "type": "string", "maxLength": 200 },
+        "businessTaxId": { "type": "string", "maxLength": 80 },
+        "clientName": { "type": "string", "maxLength": 160 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "clientAddress": { "type": "string", "maxLength": 500 },
+        "paymentMethod": { "type": "string", "maxLength": 80 },
+        "taxRate": { "type": "number" },
+        "discountValue": { "type": "number" },
+        "discountType": {
+          "type": "string",
+          "enum": ["flat", "percent"],
+          "maxLength": 10
+        },
+        "shippingAmount": { "type": "number" },
+        "showTax": { "type": "boolean" },
+        "showDueDate": { "type": "boolean" },
+        "showShipping": { "type": "boolean" },
+        "showStamp": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "labelTitle": { "type": "string", "maxLength": 80 },
+        "labelBillTo": { "type": "string", "maxLength": 80 },
+        "labelNotes": { "type": "string", "maxLength": 80 },
+        "labelTotal": { "type": "string", "maxLength": 80 },
+        "subtotal": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "total": { "type": "number" },
+        "logoData": { "type": "string", "maxLength": 65000 },
+        "itemCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "docType",
+        "subType",
+        "recurringFrequency",
+        "status",
+        "template",
+        "headingFont",
+        "accentColor",
+        "invoiceNo",
+        "currency",
+        "issueDate",
+        "dueDate",
+        "businessName",
+        "businessEmail",
+        "businessAddress",
+        "businessPhone",
+        "businessWebsite",
+        "businessTaxId",
+        "clientName",
+        "clientEmail",
+        "clientAddress",
+        "paymentMethod",
+        "taxRate",
+        "discountValue",
+        "discountType",
+        "shippingAmount",
+        "showTax",
+        "showDueDate",
+        "showShipping",
+        "showStamp",
+        "notes",
+        "labelTitle",
+        "labelBillTo",
+        "labelNotes",
+        "labelTotal",
+        "subtotal",
+        "taxAmount",
+        "total",
+        "logoData",
+        "itemCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LineItem": {
+      "title": "LineItem",
+      "description": "Individual billable row stored as a scalable subcollection document under a BillingDocument.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "description": { "type": "string", "maxLength": 300 },
+        "quantity": { "type": "number" },
+        "rate": { "type": "number" },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "documentId",
+        "description",
+        "quantity",
+        "rate",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SvgAsset": {
+      "title": "SvgAsset",
+      "description": "Saved sanitized editable layered SVG logo or brandmark created in the SVG studio.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": { "type": "string", "maxLength": 120 },
+        "prompt": { "type": "string", "maxLength": 1000 },
+        "svgMarkup": { "type": "string", "maxLength": 65000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "prompt", "svgMarkup", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root account ownership document for each signed-in user."
+    },
+    "/users/{userId}/private/{profileId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "Isolated private sender PII and default branding profile (doc id: profile)."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/BillingDocument" },
+      "description": "Saved invoices, receipts, quotations, and pay slips."
+    },
+    "/users/{userId}/documents/{docId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/LineItem" },
+      "description": "Line items subcollection belonging to a specific BillingDocument."
+    },
+    "/users/{userId}/svgAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/SvgAsset" },
+      "description": "Saved editable layered SVG logos and marks."
+    }
+  }
+}
