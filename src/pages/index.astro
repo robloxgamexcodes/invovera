@@ -1,0 +1,39 @@
+---
+import '../invoiceize/invoiceize.css';
+import InvoiceizeApp from '../invoiceize/InvoiceizeApp';
+
+const canonical = new URL(Astro.url.pathname, Astro.site).toString();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoiceize — Free Invoice Generator</title>
+    <meta
+      name="description"
+      content="Create professional invoices, receipts, quotations, and pay slips in minutes. Live preview, customizable templates, editable layered SVG brandmarks, and watermark-free PDF download."
+    />
+    <meta property="og:title" content="Invoiceize — Free Invoice Generator" />
+    <meta
+      property="og:description"
+      content="Create professional invoices, receipts, quotations, and pay slips in minutes. Live preview, customizable templates, editable layered SVG brandmarks, and watermark-free PDF download."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,20,1&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <InvoiceizeApp client:only="react">
+      <h1 slot="fallback">Free Invoice Generator</h1>
+    </InvoiceizeApp>
+  </body>
+</html>

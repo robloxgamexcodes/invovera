@@ -1,0 +1,200 @@
+---
+/**
+ * JsonLd.astro — Dynamic JSON-LD Schema.org Generator
+ *
+ * Supports multiple schema types for rich results:
+ * - WebSite (with SearchAction for sitelinks)
+ * - BlogPosting / Article
+ * - BreadcrumbList
+ * - Organization
+ * - Person (for E-E-A-T author profiles)
+ * - FAQPage
+ *
+ * Usage:
+ *   <JsonLd type="WebSite" data={{ name: "My Site", url: "https://..." }} />
+ *   <JsonLd type="BlogPosting" data={{ headline: "...", ... }} />
+ */
+
+import { sanitizeUrl, serializeJsonLd } from '../../utils/security';
+
+export interface WebSiteData {
+  name: string;
+  url: string;
+  description?: string;
+  searchUrl?: string;
+}
+
+export interface BlogPostingData {
+  headline: string;
+  description: string;
+  url: string;
+  datePublished: string;
+  dateModified?: string;
+  image?: string;
+  author: {
+    name: string;
+    url?: string;
+  };
+  publisher?: {
+    name: string;
+    logo?: string;
+  };
+}
+
+export interface OrganizationData {
+  name: string;
+  url: string;
+  logo?: string;
+  description?: string;
+  sameAs?: string[];
+  contactPoint?: Record<string, unknown>;
+}
+
+export interface PersonData {
+  name: string;
+  url?: string;
+  jobTitle?: string;
+  description?: string;
+  image?: string;
+  sameAs?: string[];
+}
+
+export interface FAQItem {
+  question: string;
+  answer: string;
+}
+
+export interface FAQPageData {
+  items: FAQItem[];
+}
+
+type SchemaType = 'WebSite' | 'BlogPosting' | 'Organization' | 'Person' | 'FAQPage';
+
+interface Props {
+  type: SchemaType;
+  data: WebSiteData | BlogPostingData | OrganizationData | PersonData | FAQPageData;
+}
+
+const { type, data } = Astro.props;
+
+function buildSchema(type: SchemaType, data: any): Record<string, unknown> {
+  switch (type) {
+    case 'WebSite': {
+      const d = data as WebSiteData;
+      const safeUrl = sanitizeUrl(d.url, '');
+      const safeSearchUrl = d.searchUrl ? sanitizeUrl(d.searchUrl, '') : undefined;
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: d.name,
+        ...(safeUrl && { url: safeUrl }),
+      };
+      if (d.description) schema.description = d.description;
+      if (safeSearchUrl) {
+        schema.potentialAction = {
+          '@type': 'SearchAction',
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${safeSearchUrl}?q={search_term_string}`,
+          },
+          'query-input': 'required name=search_term_string',
+        };
+      }
+      return schema;
+    }
+
+    case 'BlogPosting': {
+      const d = data as BlogPostingData;
+      const safeUrl = sanitizeUrl(d.url, '');
+      const safeAuthorUrl = d.author.url ? sanitizeUrl(d.author.url, '') : undefined;
+      const safeImage = d.image ? sanitizeUrl(d.image, '') : undefined;
+      const safeLogo = d.publisher?.logo ? sanitizeUrl(d.publisher.logo, '') : undefined;
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: d.headline,
+        description: d.description,
+        ...(safeUrl && { url: safeUrl }),
+        datePublished: d.datePublished,
+        author: {
+          '@type': 'Person',
+          name: d.author.name,
+          ...(safeAuthorUrl && { url: safeAuthorUrl }),
+        },
+      };
+      if (d.dateModified) schema.dateModified = d.dateModified;
+      if (safeImage) schema.image = safeImage;
+      if (d.publisher) {
+        schema.publisher = {
+          '@type': 'Organization',
+          name: d.publisher.name,
+          ...(safeLogo && {
+            logo: { '@type': 'ImageObject', url: safeLogo },
+          }),
+        };
+      }
+      return schema;
+    }
+
+    case 'Organization': {
+      const d = data as OrganizationData;
+      const safeUrl = sanitizeUrl(d.url, '');
+      const safeLogo = d.logo ? sanitizeUrl(d.logo, '') : undefined;
+      const safeSameAs = d.sameAs
+        ?.map((entry) => sanitizeUrl(entry, ''))
+        .filter((entry) => entry.length > 0);
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: d.name,
+        ...(safeUrl && { url: safeUrl }),
+      };
+      if (safeLogo) schema.logo = { '@type': 'ImageObject', url: safeLogo };
+      if (d.description) schema.description = d.description;
+      if (safeSameAs?.length) schema.sameAs = safeSameAs;
+      if (d.contactPoint) schema.contactPoint = d.contactPoint;
+      return schema;
+    }
+
+    case 'Person': {
+      const d = data as PersonData;
+      const safeUrl = d.url ? sanitizeUrl(d.url, '') : undefined;
+      const safeImage = d.image ? sanitizeUrl(d.image, '') : undefined;
+      const safeSameAs = d.sameAs
+        ?.map((entry) => sanitizeUrl(entry, ''))
+        .filter((entry) => entry.length > 0);
+      const schema: Record<string, unknown> = {
+        '@context': 'https://schema.org',
+        '@type': 'Person',
+        name: d.name,
+      };
+      if (safeUrl) schema.url = safeUrl;
+      if (d.jobTitle) schema.jobTitle = d.jobTitle;
+      if (d.description) schema.description = d.description;
+      if (safeImage) schema.image = safeImage;
+      if (safeSameAs?.length) schema.sameAs = safeSameAs;
+      return schema;
+    }
+
+    case 'FAQPage': {
+      const d = data as FAQPageData;
+      return {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: d.items.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.answer,
+          },
+        })),
+      };
+    }
+  }
+}
+
+const serializedSchema = serializeJsonLd(buildSchema(type, data));
+---
+
+<script type="application/ld+json" is:inline set:html={serializedSchema}></script>

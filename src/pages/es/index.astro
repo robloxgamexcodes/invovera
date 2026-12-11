@@ -1,0 +1,134 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import JsonLd from '../../components/seo/JsonLd.astro';
+import Header from '../../components/layout/Header.astro';
+import Footer from '../../components/layout/Footer.astro';
+import HeroSection from '../../components/marketing/HeroSection.astro';
+import LogoCloud from '../../components/marketing/LogoCloud.astro';
+import BentoGrid from '../../components/marketing/BentoGrid.astro';
+import FaqAccordion from '../../components/marketing/FaqAccordion.astro';
+
+const siteUrl = Astro.site?.toString().replace(/\/$/, '') ?? 'https://astro-seo-theme.vercel.app';
+---
+
+<BaseLayout
+  title="Astro SEO Theme - El Tema B2B/SaaS de Marketing Definitivo"
+  description="Tema open-source en Astro con optimización SEO, GEO y AEO avanzada. Construido para empresas SaaS y webs de marketing B2B. Lighthouse 100/100."
+  appendSiteName={false}
+>
+  <Fragment slot="head">
+    <JsonLd
+      type="WebSite"
+      data={{
+        name: 'Astro SEO Theme',
+        url: siteUrl,
+        description:
+          'El tema open-source definitivo de Astro para sitios web de marketing B2B/SaaS.',
+        searchUrl: `${siteUrl}/search`,
+      }}
+    />
+    <JsonLd
+      type="Organization"
+      data={{
+        name: 'Astro SEO Theme',
+        url: siteUrl,
+        description:
+          'Tema open-source de Astro con optimización SEO avanzada para sitios web B2B y SaaS.',
+      }}
+    />
+  </Fragment>
+  <Header slot="header" />
+
+  <HeroSection
+    badge="v1.0 disponible"
+    titleStart="El Tema SEO"
+    titleHighlight="Que Tu SaaS Merece"
+    description="SEO técnico avanzado, optimización GEO y AEO incluidos. Lighthouse 100/100. Construido con Astro, Tailwind y React."
+    primaryCtaText="Empezar en GitHub"
+    primaryCtaHref="https://github.com/druedaro/astro-seo-theme"
+    primaryCtaAriaLabel="Ver Astro SEO Theme en GitHub"
+    secondaryCtaText="Leer la Documentación"
+    secondaryCtaHref="/es/docs"
+  />
+
+  <LogoCloud
+    title="Con la confianza de equipos innovadores"
+    logos={[
+      {
+        name: 'Vercel',
+        src: '/logos/vercel.svg',
+        className: 'dark:invert',
+      },
+      {
+        name: 'Astro',
+        src: '/logos/astro-dark.svg',
+        darkSrc: '/logos/astro-light.svg',
+      },
+      {
+        name: 'Tailwind',
+        src: '/logos/tailwind.svg',
+      },
+      { name: 'React', src: '/logos/react.svg' },
+    ]}
+  />
+
+  <BentoGrid
+    title="Todo lo que necesitas para posicionar mejor"
+    subtitle="Construido desde cero para SEO técnico y motores de búsqueda con IA."
+    items={[
+      {
+        title: 'Cero JS por Defecto',
+        description:
+          'Envía menos JavaScript y consigue puntuaciones perfectas de 100/100 en Lighthouse. React solo se carga para islas interactivas cuando es absolutamente necesario.',
+        colSpan: 2,
+        icon: 'bolt',
+      },
+      {
+        title: 'JSON-LD Automático',
+        description:
+          'Generación dinámica de datos estructurados Schema.org para Artículos, FAQs, Organizaciones y Breadcrumbs.',
+        icon: 'code',
+      },
+      {
+        title: 'Preparado para GEO y AEO',
+        description:
+          'Estructuras de contenido optimizadas y HTML semántico diseñado para IA Generativa y Fragmentos Destacados.',
+        icon: 'sparkles',
+      },
+      {
+        title: 'Soporte i18n',
+        description: 'Soporte nativo para múltiples idiomas con etiquetas hreflang automáticas.',
+        colSpan: 2,
+        icon: 'globe',
+      },
+    ]}
+  />
+
+  <FaqAccordion
+    title="Preguntas Frecuentes"
+    faqs={[
+      {
+        question: '¿Astro SEO Theme es realmente gratis?',
+        answer:
+          '¡Sí! Es 100% open-source y está publicado bajo la licencia MIT. Puedes usarlo para proyectos personales y comerciales sin necesidad de atribución (aunque siempre se agradece).',
+      },
+      {
+        question: '¿Necesito saber React para usarlo?',
+        answer:
+          'Para nada. Todo el núcleo está construido con Astro y HTML/CSS estándar. React solo se usa para componentes altamente interactivos (como el toggle de Precios y el switch de Modo Oscuro) usando Astro Islands, lo que significa 0kb de JS para el resto del sitio.',
+      },
+      {
+        question: '¿Cómo se genera el JSON-LD?',
+        answer:
+          'Hemos construido componentes Astro personalizados que leen automáticamente tu contenido (como el frontmatter del Blog o el array de FAQs) y generan scripts JSON-LD de Schema.org válidos en el `<head>` del documento. Esto ayuda a Google a entender la estructura de tu contenido al instante.',
+      },
+      {
+        question: '¿Puedo alojar esto en Vercel o Netlify?',
+        answer:
+          'Por supuesto. Astro compila a HTML/CSS estático (SSG) por defecto, lo que significa que puedes desplegarlo en cualquier host estático como Vercel, Netlify, Cloudflare Pages, o incluso GitHub Pages sin ninguna configuración.',
+      },
+    ]}
+  />
+
+  <Footer slot="footer" />
+</BaseLayout>
