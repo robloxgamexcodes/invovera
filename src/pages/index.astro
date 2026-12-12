@@ -33,7 +33,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site).toString();
   </head>
   <body>
     <InvoiceizeApp client:only="react">
-      <h1 slot="fallback">Free Invoice Generator</h1>
+      <h1
+        slot="fallback"
+        style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"
+      >
+        Free Invoice Generator
+      </h1>
     </InvoiceizeApp>
   </body>
 </html>
